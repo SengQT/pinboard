@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+script="$(cd "$(dirname "$0")/.." && pwd)/app/scripts/export-todo.py"
+T=$(mktemp -d)
+trap 'rm -rf "$T"' EXIT
+file=$("$script" "$T/new folder" <<< '[{"text":"=1+1 <a> & \u0007b","isDone":true,"created":"2026-12-27T21:00","done":"2026-12-28T12:00"},{"text":"older","isDone":false,"created":"2026-12-01","done":""}]')
+python3 -I - "$file" <<'P'
+import sys
+import zipfile
+from xml.etree import ElementTree
+
+book = zipfile.ZipFile(sys.argv[1])
+for name in book.namelist():
+    ElementTree.fromstring(book.read(name))
+rows = ElementTree.fromstring(book.read("xl/worksheets/sheet1.xml")).iter("{http://schemas.openxmlformats.org/spreadsheetml/2006/main}row")
+got = [["".join(cell.itertext()) for cell in row] for row in rows]
+assert got == [["Task", "Status", "Added", "Completed"], ["older", "To do", "46357.0000000000"],
+               ["=1+1 <a> &  b", "Done", "46383.8750000000", "46384.5000000000"]], got
+P
+if "$script" /proc/nowhere <<< '[]' 2> /dev/null; then echo "FAIL: a failed export reported success" >&2; exit 1; fi
+echo "to-do export: ok"

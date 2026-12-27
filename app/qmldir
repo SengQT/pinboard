@@ -1,0 +1,6 @@
+singleton Theme 1.0 Theme.qml
+singleton Todos 1.0 Todos.qml
+IconButton 1.0 IconButton.qml
+ListFile 1.0 ListFile.qml
+StickyNote 1.0 StickyNote.qml
+TextButton 1.0 TextButton.qml
