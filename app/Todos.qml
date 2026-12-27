@@ -15,9 +15,9 @@ Singleton {
     readonly property var done: Todo.doneItems(items)
 
     function now() { return Qt.formatDateTime(new Date(), "yyyy-MM-ddTHH:mm") }
-    function add(text) { return file.save(Todo.add(items, text, now())) }
-    function toggle(id) { return file.save(Todo.toggle(items, id, now())) }
-    function moveToTop(id) { return file.save(Todo.moveToTop(items, id)) }
+    function add(text) { return file.save(items => Todo.add(items, text, now())) }
+    function toggle(id) { return file.save(items => Todo.toggle(items, id, now())) }
+    function moveToTop(id) { return file.save(items => Todo.moveToTop(items, id)) }
 
     function remove(id) { file.remove(id) }
     function undoDelete() { file.undoDelete() }
@@ -30,13 +30,13 @@ Singleton {
 
     ListFile {
         id: file
-        name: "todo.txt"
+        path: "pinboard/todo.txt"
         parse: Todo.parse
         serialize: Todo.serialize
     }
     Process {
         id: exporter
-        command: ["sh", "-c", 'exec "$1" "$(xdg-user-dir DOCUMENTS)"', "sh", Quickshell.shellPath("scripts/export-todo.py")]
+        command: [Quickshell.shellPath("scripts/export-todo.py")]
         onStarted: {
             write(JSON.stringify(root.items))
             stdinEnabled = false

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict"
-import { add, doneItems, moveToTop, openItems, parse, putBack, remove, serialize, toggle } from "../app/todo.mjs"
+import { add, doneItems, moveToTop, openItems, parse, serialize, toggle } from "../app/todo.mjs"
 
 const texts = items => items.map(item => item.text)
 
@@ -32,10 +32,7 @@ assert.deepEqual(parse(serialize(finished)).map(({ done, created, text }) => [do
 const undated = parse("no date\n")
 assert.equal(serialize(toggle(undated, undated[0].id, "2026-12-28T08:30")), "x 2026-12-28T08:30 no date\n")
 
-const without = remove(items, spot.id)
-assert.deepEqual(texts(without), ["buy milk", "2026-01-01 party"])
-assert.deepEqual(putBack(without, spot, 1), items)
-assert.deepEqual(putBack([], spot, 1), [spot])
+assert.deepEqual(texts(parse("one\rtwo\r\nth\u2028ree\n")), ["one", "two", "th\u2028ree"])
 
 const byHand = "call mum\nx old thing\n"
 assert.equal(serialize(parse(byHand)), byHand)

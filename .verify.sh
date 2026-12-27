@@ -6,3 +6,4 @@ python3 -I -c 'import ast; ast.parse(open("app/scripts/export-todo.py").read())'
 /usr/lib/qt6/bin/qmllint app/todo.mjs
 test/test-sticky-note.mjs
 test/test-export-todo
+test/test-saving

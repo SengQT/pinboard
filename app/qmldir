@@ -4,3 +4,5 @@ IconButton 1.0 IconButton.qml
 ListFile 1.0 ListFile.qml
 StickyNote 1.0 StickyNote.qml
 TextButton 1.0 TextButton.qml
+ErrorText 1.0 ErrorText.qml
+ScrollMark 1.0 ScrollMark.qml

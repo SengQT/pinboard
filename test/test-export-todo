@@ -3,7 +3,10 @@ set -euo pipefail
 script="$(cd "$(dirname "$0")/.." && pwd)/app/scripts/export-todo.py"
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
-file=$("$script" "$T/new folder" <<< '[{"text":"=1+1 <a> & \u0007b","isDone":true,"created":"2026-12-27T21:00","done":"2026-12-28T12:00"},{"text":"older","isDone":false,"created":"2026-12-01","done":""}]')
+printf '#!/bin/sh\necho "$DOCS"\n' > "$T/xdg-user-dir"
+chmod +x "$T/xdg-user-dir"
+export PATH="$T:$PATH"
+file=$(DOCS="$T/new folder" "$script" <<< '[{"text":"=1+1 <a> & \u0007b","isDone":true,"created":"2026-12-27T21:00","done":"2026-12-28T12:00"},{"text":"older","isDone":false,"created":"2026-12-01","done":""}]')
 python3 -I - "$file" <<'P'
 import sys
 import zipfile
@@ -17,5 +20,9 @@ got = [["".join(cell.itertext()) for cell in row] for row in rows]
 assert got == [["Task", "Status", "Added", "Completed"], ["older", "To do", "46357.0000000000"],
                ["=1+1 <a> &  b", "Done", "46383.8750000000", "46384.5000000000"]], got
 P
-if "$script" /proc/nowhere <<< '[]' 2> /dev/null; then echo "FAIL: a failed export reported success" >&2; exit 1; fi
+if (cd "$T" && DOCS="" "$script" <<< '[]' 2> /dev/null); then echo "FAIL: exported without a Documents folder" >&2; exit 1; fi
+if DOCS=/proc/nowhere "$script" <<< '[]' 2> /dev/null; then echo "FAIL: a failed export reported success" >&2; exit 1; fi
+python3 -c 'import json; print(json.dumps([{"text": f"{n * 7919}", "isDone": False, "created": "", "done": ""} for n in range(4000)]))' > "$T/many"
+if (trap '' XFSZ; ulimit -f 8; DOCS="$T/full" "$script" < "$T/many" 2> /dev/null); then echo "FAIL: a full disk reported success" >&2; exit 1; fi
+[[ -d $T/full && -z $(ls "$T/full") ]] || { echo "FAIL: a failed export left a broken file" >&2; exit 1; }
 echo "to-do export: ok"
