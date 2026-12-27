@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
+cp -r "$repo/app" "$tmp/app"
+cp "$repo/test/saving.qml" "$tmp/app/shell.qml"
+export XDG_DATA_HOME="$tmp/data" T="$tmp" QT_QPA_PLATFORM=offscreen
+mkdir "$tmp/data"
+timeout 20 qs -p "$tmp/app" >"$tmp/log" 2>&1 || true
+if ! grep -q 'saving: ok' "$tmp/log"; then cat "$tmp/log" >&2; exit 1; fi
+echo "saving: ok"

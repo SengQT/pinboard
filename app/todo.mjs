@@ -1,8 +1,8 @@
 let nextId = 0
 
 export function parse(text) {
-    return text.split("\n").map(line => line.trim()).filter(line => line !== "").map(line => {
-        const [, x, done, created, words] = /^(?:(x) (?:(\d{4}-\d\d-\d\d(?:T\d\d:\d\d)?) )?)?(?:(\d{4}-\d\d-\d\d(?:T\d\d:\d\d)?) )?(.*)$/.exec(line)
+    return text.split(/\r\n?|\n/).map(line => line.trim()).filter(line => line !== "").map(line => {
+        const [, x, done, created, words] = /^(?:(x) (?:(\d{4}-\d\d-\d\d(?:T\d\d:\d\d)?) )?)?(?:(\d{4}-\d\d-\d\d(?:T\d\d:\d\d)?) )?([^]*)$/.exec(line)
         return { id: nextId++, isDone: x === "x", done: done ?? "", created: created ?? "", text: words }
     })
 }
@@ -27,18 +27,11 @@ export function moveToTop(items, id) {
     return [...items.filter(item => item.id === id), ...items.filter(item => item.id !== id)]
 }
 
-export function remove(items, id) {
-    return items.filter(item => item.id !== id)
-}
-
-export function putBack(items, item, index) {
-    return [...items.slice(0, index), item, ...items.slice(index)]
-}
-
 export function openItems(items) {
     return items.filter(item => !item.isDone)
 }
 
 export function doneItems(items) {
-    return items.filter(item => item.isDone).reverse().sort((a, b) => b.done.localeCompare(a.done))
+    return items.map((item, index) => ({ item, index })).filter(({ item }) => item.isDone)
+        .sort((a, b) => b.item.done.localeCompare(a.item.done) || b.index - a.index).map(({ item }) => item)
 }

@@ -22,7 +22,9 @@ It drops in, gets pinned and swings a little. Click it to write, tick something 
 | **Export to spreadsheet** | Saves everything as an `.xlsx` in your Documents folder and opens it |
 | `Super + N` | Shows or hides the note |
 
-It drops in at login and after opening the lid. The bin deletes a line, with an undo until you close it.
+It drops in at login and after opening the lid. The arrow moves a line to the top; the bin deletes it, with an undo until you close the note.
+
+With the keyboard: `↓` goes to the list, `Space` ticks off, `Ctrl + ↑` moves to the top, `Delete` deletes, `Esc` closes.
 
 ## With or without a GPU
 

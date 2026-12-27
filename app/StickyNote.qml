@@ -7,7 +7,7 @@ PanelWindow {
     property bool open: false
     property bool hidden: false
     property bool history: false
-    property string today: Todos.now().slice(0, 10)
+    readonly property string today: Qt.formatDate(clock.date, "yyyy-MM-dd")
     readonly property bool loaded: backingWindowVisible && (Todos.ready || Todos.error !== "")
     readonly property int shownAtRest: 3
 
@@ -38,16 +38,16 @@ PanelWindow {
         return [item.created && "Added " + stampText(item.created), item.done && "Done " + stampText(item.done)].filter(Boolean).join("  ·  ")
     }
 
+    SystemClock { id: clock; precision: SystemClock.Minutes }
     Connections {
         target: Todos
         function onExported() { root.open = false }
     }
-    onLoadedChanged: if (loaded) drop.restart()
+    onLoadedChanged: if (loaded && !hidden) drop.restart()
     onOpenChanged: {
         history = false
-        Todos.deleted = null
+        Todos.deleted = []
         if (!open) return
-        today = Todos.now().slice(0, 10)
         input.forceActiveFocus()
     }
 
@@ -84,6 +84,7 @@ PanelWindow {
 
     Item {
         id: note
+        Keys.onEscapePressed: root.open = false
         property real swing: 0
         property real lift: 1
         property real travel: root.open ? 1 : 0
@@ -147,7 +148,6 @@ PanelWindow {
                         font { family: Theme.textFont; pixelSize: 15 }
                         Accessible.role: Accessible.EditableText
                         Accessible.name: "Add something to do"
-                        Keys.onEscapePressed: root.open = false
                         Keys.onDownPressed: list.forceActiveFocus()
                         onAccepted: {
                             if (text.trim() === "" || !Todos.add(text)) return
@@ -169,28 +169,18 @@ PanelWindow {
                 Row {
                     visible: root.open
                     spacing: 18
-                    TextButton { text: "To do " + Todos.open.length; selected: !root.history; onClicked: root.history = false }
-                    TextButton { text: "Done " + Todos.done.length; selected: root.history; onClicked: root.history = true }
+                    TextButton { text: "To do " + Todos.open.length; tab: true; selected: !root.history; onClicked: root.history = false }
+                    TextButton { text: "Done " + Todos.done.length; tab: true; selected: root.history; onClicked: root.history = true }
                     TextButton { visible: Todos.items.length > 0; text: "Export to spreadsheet"; onClicked: Todos.exportSheet() }
                 }
 
-                Text {
-                    visible: Todos.error !== ""
-                    width: parent.width
-                    wrapMode: Text.Wrap
-                    text: Todos.error
-                    textFormat: Text.PlainText
-                    color: Theme.sun
-                    font { family: Theme.textFont; pixelSize: 13 }
-                    Accessible.role: Accessible.AlertMessage
-                    Accessible.name: text
-                }
+                ErrorText { message: Todos.error; width: parent.width }
 
                 TextButton {
-                    visible: root.open && Todos.deleted !== null
+                    visible: root.open && Todos.deleted.length > 0
                     width: parent.width
                     elide: Text.ElideRight
-                    text: "Undo delete: " + (Todos.deleted?.item.text ?? "")
+                    text: "Undo delete: " + (Todos.deleted[Todos.deleted.length - 1]?.item.text ?? "")
                     onClicked: Todos.undoDelete()
                 }
 
@@ -216,10 +206,16 @@ PanelWindow {
                     displaced: Transition { NumberAnimation { property: "y"; duration: 180; easing.type: Easing.OutCubic } }
                     Accessible.role: Accessible.List
                     Accessible.name: root.history ? "Done" : "To do"
-                    Keys.onEscapePressed: root.open = false
-                    Keys.onDeletePressed: if (currentItem) currentItem.remove()
-                    Keys.onSpacePressed: if (currentItem) currentItem.tick()
-                    Keys.onReturnPressed: if (currentItem) currentItem.tick()
+                    Keys.onDeletePressed: event => { if (!event.isAutoRepeat) currentItem?.remove() }
+                    Keys.onSpacePressed: event => { if (!event.isAutoRepeat) currentItem?.tick() }
+                    Keys.onReturnPressed: event => { if (!event.isAutoRepeat) currentItem?.tick() }
+                    Keys.onEnterPressed: event => { if (!event.isAutoRepeat) currentItem?.tick() }
+                    Keys.onUpPressed: event => {
+                        if (event.modifiers & Qt.ControlModifier) currentItem?.raise()
+                        else if (currentIndex <= 0) input.forceActiveFocus()
+                        else event.accepted = false
+                    }
+                    ScrollMark { view: list }
                     Connections {
                         target: root
                         function onOpenChanged() { if (!root.open) list.positionViewAtBeginning() }
@@ -260,6 +256,7 @@ PanelWindow {
             readonly property string heading: modelData.isDone && (index === 0 || Todos.done[index - 1]?.done.slice(0, 10) !== modelData.done.slice(0, 10))
                                               ? root.dayName(modelData.done.slice(0, 10)) : ""
             width: list.width
+            focus: ListView.isCurrentItem
             height: line.y + line.height
             Accessible.role: Accessible.CheckBox
             Accessible.name: modelData.text
@@ -268,6 +265,7 @@ PanelWindow {
             Accessible.checked: modelData.isDone
             Accessible.onPressAction: tick()
             function tick() { if (!leave.running) Todos.toggle(modelData.id) }
+            function raise() { if (!leave.running && !modelData.isDone) Todos.moveToTop(modelData.id) }
             function remove() { if (!leave.running) Todos.remove(modelData.id) }
 
             ListView.onRemove: {
@@ -353,24 +351,25 @@ PanelWindow {
                     visible: root.open && text !== ""
                     anchors { left: words.left; top: words.bottom }
                     text: root.detail(entry.modelData)
-                    color: Theme.steel
+                    color: hover.hovered || entry.focusedRow ? Theme.slate : Theme.steel
                     font { family: Theme.textFont; pixelSize: 12 }
                 }
                 Row {
-                    id: actions
                     anchors { right: parent.right; rightMargin: 4 }
                     y: 5
                     spacing: 6
-                    visible: root.open && (hover.hovered || entry.focusedRow)
+                    visible: root.open
                     IconButton {
                         visible: !entry.modelData.isDone && entry.index > 0
                         glyph: 0xF005D
                         label: "Move to top"
-                        onClicked: Todos.moveToTop(entry.modelData.id)
+                        lit: entry.focusedRow
+                        onClicked: entry.raise()
                     }
                     IconButton {
                         glyph: 0xF0A7A
                         label: "Delete"
+                        lit: entry.focusedRow
                         onClicked: entry.remove()
                     }
                 }

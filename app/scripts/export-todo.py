@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
+import io
 import json
 import re
+import subprocess
 import sys
 import zipfile
 from datetime import datetime
@@ -71,10 +73,21 @@ def parts(items):
 
 
 items = json.load(sys.stdin)
-folder = Path(sys.argv[1])
+documents = subprocess.run(["xdg-user-dir", "DOCUMENTS"], capture_output=True, text=True, check=True).stdout.strip()
+if not documents:
+    sys.exit("no Documents folder is set")
+folder = Path(documents)
 folder.mkdir(parents=True, exist_ok=True)
 target = folder / f"To-do {datetime.now():%Y-%m-%d %H.%M.%S}.xlsx"
-with target.open("xb") as file, zipfile.ZipFile(file, "w", zipfile.ZIP_DEFLATED) as book:
+content = io.BytesIO()
+with zipfile.ZipFile(content, "w", zipfile.ZIP_DEFLATED) as book:
     for name, xml in parts(items):
         book.writestr(name, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' + xml)
+with target.open("xb") as file:
+    try:
+        file.write(content.getvalue())
+        file.flush()
+    except OSError:
+        target.unlink()
+        raise
 print(target)

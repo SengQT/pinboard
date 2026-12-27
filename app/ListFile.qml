@@ -1,53 +1,66 @@
 import Quickshell
 import Quickshell.Io
-import "todo.mjs" as Todo
 
 Scope {
     id: root
-    required property string name
+    required property string path
     required property var parse
     required property var serialize
     property var items: []
-    property var pending: []
+    property var deleted: []
     property bool ready: false
     property string error: ""
-    property var deleted: null
 
-    function save(next) {
+    function reread() {
+        file.reload()
+        file.waitForJob()
+    }
+    function save(change) {
+        reread()
         if (!ready) return false
-        error = ""
-        pending = next
-        file.setText(serialize(next))
-        return error === ""
+        const next = change(items)
+        const text = serialize(next)
+        file.failure = ""
+        file.setText(text)
+        const failure = file.failure
+        if (failure === "") items = next
+        reread()
+        if (failure === "" && file.text() === text) return true
+        error = "Not saved: " + (failure || "the file did not change")
+        return false
     }
     function remove(id) {
-        const index = items.findIndex(item => item.id === id)
-        if (index < 0) return
-        const item = items[index]
-        if (save(Todo.remove(items, id))) deleted = { item, index }
+        let gone = null
+        const saved = save(items => {
+            const index = items.findIndex(item => item.id === id)
+            if (index >= 0) gone = { item: items[index], index }
+            return items.filter(item => item.id !== id)
+        })
+        if (saved && gone) deleted = [...deleted, gone]
     }
     function undoDelete() {
-        if (deleted && save(Todo.putBack(items, deleted.item, deleted.index))) deleted = null
+        const last = deleted[deleted.length - 1]
+        if (last && save(items => [...items.slice(0, last.index), last.item, ...items.slice(last.index)])) deleted = deleted.slice(0, -1)
     }
 
     FileView {
         id: file
-        path: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/pinboard/" + root.name
+        property string failure: ""
+        path: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/" + root.path
         blockWrites: true
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
         onLoaded: {
+            if (text() !== root.serialize(root.items)) root.items = root.parse(text())
             root.ready = true
             root.error = ""
-            if (text() !== root.serialize(root.items)) root.items = root.parse(text())
         }
         onLoadFailed: error => {
             root.ready = error === FileViewError.FileNotFound
             root.items = []
             root.error = root.ready ? "" : "Couldn't read your list: " + FileViewError.toString(error)
         }
-        onSaved: root.items = root.pending
-        onSaveFailed: error => root.error = "Not saved: " + FileViewError.toString(error)
+        onSaveFailed: error => failure = FileViewError.toString(error)
     }
 }
