@@ -7,3 +7,4 @@ python3 -I -c 'import ast; ast.parse(open("app/scripts/export-todo.py").read())'
 test/test-sticky-note.mjs
 test/test-export-todo
 test/test-saving
+test/test-click-area

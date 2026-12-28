@@ -55,7 +55,7 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     exclusiveZone: 0
     color: "transparent"
-    mask: Region { item: root.open ? board : note }
+    mask: Region { item: root.open ? board : clickArea }
     WlrLayershell.namespace: "pinboard-note"
     WlrLayershell.layer: open ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -82,6 +82,7 @@ PanelWindow {
         NumberAnimation { target: note; property: "swing"; from: 8; to: 0; duration: 1100; easing.type: Easing.OutElastic }
     }
 
+    Item { id: clickArea; x: note.x; y: note.y; width: note.width; height: note.height }
     Item {
         id: note
         Keys.onEscapePressed: root.open = false

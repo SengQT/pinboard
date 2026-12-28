@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+socket="pinboard-test-$$"
+weston --backend=headless --socket="$socket" --width=1920 --height=1080 --idle-time=0 >"$tmp/weston" 2>&1 &
+weston=$!
+trap 'kill "$weston" 2>/dev/null; rm -rf "$tmp"' EXIT
+cp -r "$repo/app" "$tmp/app"
+sed -i -e 's/^PanelWindow {/FloatingWindow {/' -e '/^    WlrLayershell\./d' -e '/^    exclusiveZone:/d' \
+    -e 's/^    anchors { top: true; bottom: true.*/    implicitWidth: 1920; implicitHeight: 969/' "$tmp/app/StickyNote.qml"
+mkdir "$tmp/data"
+for _ in {1..50}; do [[ -S "$XDG_RUNTIME_DIR/$socket" ]] && break; sleep 0.1; done
+WAYLAND_DISPLAY="$socket" XDG_DATA_HOME="$tmp/data" WAYLAND_DEBUG=1 timeout 6 qs -p "$tmp/app" >"$tmp/log" 2>&1 || true
+area=$(grep -aoE 'wl_region#[0-9]+\.add\([0-9, -]+\)|set_input_region' "$tmp/log" | grep -a -B1 set_input_region | tail -2 | head -1 || true)
+if [[ ! $area =~ add\(1602,\ 8,\ 290,\ [1-9] ]]; then
+    echo "click area: the empty note cannot be clicked, last area: ${area:-none}" >&2
+    grep -aE 'ERROR|WARN' "$tmp/log" >&2 || true
+    exit 1
+fi
+echo "click area: ok"
