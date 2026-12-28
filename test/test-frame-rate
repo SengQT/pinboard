@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cp -r "$repo/app" "$tmp/app"
+cp "$repo/test/frame-rate.qml" "$tmp/app/shell.qml"
+mkdir -p "$tmp/config/pinboard"
+export XDG_CONFIG_HOME="$tmp/config" QT_QPA_PLATFORM=offscreen
+expect() {
+    timeout 10 qs -p "$tmp/app" >"$tmp/log" 2>&1 || true
+    read -r fps steps < <(sed -nE 's/.*fps ([0-9]+) steps ([0-9]+).*/\1 \2/p' "$tmp/log") || true
+    if [[ ${fps:-} != "$1" ]] || ((steps < $2 || steps > $3)); then
+        echo "frame rate: wanted $1 fps and $2 to $3 steps" >&2
+        cat "$tmp/log" >&2
+        exit 1
+    fi
+}
+expect 60 30 60
+echo '{ "fps": 144 }' >"$tmp/config/pinboard/config.json"
+expect 144 80 155
+echo '{ "fps": 9999 }' >"$tmp/config/pinboard/config.json"
+expect 60 30 60
+grep -q 'config.json not used' "$tmp/log"
+echo "frame rate: ok"

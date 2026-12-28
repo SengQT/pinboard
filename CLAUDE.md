@@ -11,4 +11,5 @@ Quickshell app: sticky note with history and export (`StickyNote.qml`), saved th
 - sakura-dotfiles only has the optional install step, the hint at the bottom left and the line that loads `app/hypr.lua`. Its `sakura-theme` calls the `theme` IPC target, and its `keys` command reads the `-- text` after each bind in `hypr.lua`.
 - Memory: drawn by the CPU (`QT_QUICK_BACKEND=software` in `shell.qml`) with one malloc arena (`MALLOC_CONF` in `hypr.lua`). Loading the graphics drivers costs about 100 MB. `MultiEffect` and shaders do not draw in this mode.
 - `ListFile.save` rereads the file before and after writing. Keep both: they protect edits made outside the app and catch a save that failed.
+- The note moves with `Glide.qml`, at the `fps` in `~/.config/pinboard/config.json`. Do not use `NumberAnimation` or `Behavior` for it: Qt runs those at 62 fps in this mode, and one running slows every `Glide` down with it.
 - `test/test-saving` runs the real saving code in Quickshell, offscreen. Node alone misses QML differences, such as its unstable `sort`.

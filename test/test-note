@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd)
+if grep -nE 'NumberAnimation|SmoothedAnimation|SpringAnimation|Behavior on|Transition' "$repo"/app/*.qml; then
+    echo "note: use Glide, a built-in Qt animation slows every movement down" >&2
+    exit 1
+fi
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cp -r "$repo/app" "$tmp/app"
+cp "$repo/test/note.qml" "$tmp/app/shell.qml"
+sed -i -e 's/^PanelWindow {/FloatingWindow {/' -e '/^    WlrLayershell\./d' -e '/^    exclusiveZone:/d' \
+    -e 's/^    anchors { top: true; bottom: true.*/    implicitWidth: 1920; implicitHeight: 969/' "$tmp/app/StickyNote.qml"
+mkdir -p "$tmp/data/pinboard" "$tmp/config"
+printf '2026-12-28T10:00 %s\n' one two three four >"$tmp/data/pinboard/todo.txt"
+export XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" QT_QPA_PLATFORM=offscreen
+timeout 30 qs -p "$tmp/app" >"$tmp/log" 2>&1 || true
+if ! grep -q 'note: ok' "$tmp/log" || grep -qE 'TypeError|ReferenceError|binding loop' "$tmp/log"; then cat "$tmp/log" >&2; exit 1; fi
+echo "note: ok"

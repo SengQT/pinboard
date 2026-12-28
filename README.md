@@ -26,6 +26,16 @@ It drops in at login and after opening the lid. The arrow moves a line to the to
 
 With the keyboard: `↓` goes to the list, `Space` ticks off, `Ctrl + ↑` moves to the top, `Delete` deletes, `Esc` closes.
 
+## Settings
+
+The note moves at 60 frames per second. For a faster screen, create `~/.config/pinboard/config.json`:
+
+```json
+{ "fps": 144 }
+```
+
+Any whole number from 30 to 240 works. Your screen and Hyprland can still hold it lower. Restart Pinboard or log in again after creating the file.
+
 ## With or without a GPU
 
 One version for both. It draws on the processor, so it needs no graphics card or driver, and uses about 30 to 45 MB of memory.

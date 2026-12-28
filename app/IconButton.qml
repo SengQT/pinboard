@@ -15,5 +15,5 @@ Text {
     Accessible.name: label
     Accessible.onPressAction: clicked()
     HoverHandler { id: hover }
-    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: icon.clicked() }
+    MouseArea { anchors { fill: parent; margins: -3 } cursorShape: Qt.PointingHandCursor; onClicked: icon.clicked() }
 }

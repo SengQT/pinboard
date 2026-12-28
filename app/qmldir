@@ -6,3 +6,5 @@ StickyNote 1.0 StickyNote.qml
 TextButton 1.0 TextButton.qml
 ErrorText 1.0 ErrorText.qml
 ScrollMark 1.0 ScrollMark.qml
+singleton Settings 1.0 Settings.qml
+Glide 1.0 Glide.qml

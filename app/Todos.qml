@@ -15,6 +15,7 @@ Singleton {
     readonly property var done: Todo.doneItems(items)
 
     function now() { return Qt.formatDateTime(new Date(), "yyyy-MM-ddTHH:mm") }
+    function reread() { file.reread() }
     function add(text) { return file.save(items => Todo.add(items, text, now())) }
     function toggle(id) { return file.save(items => Todo.toggle(items, id, now())) }
     function moveToTop(id) { return file.save(items => Todo.moveToTop(items, id)) }
