@@ -10,6 +10,7 @@ Scope {
     property var deleted: []
     property bool ready: false
     property string error: ""
+    property string loaded: ""
 
     function reread() {
         file.reload()
@@ -23,7 +24,10 @@ Scope {
         file.failure = ""
         file.setText(text)
         const failure = file.failure
-        if (failure === "") items = next
+        if (failure === "") {
+            items = next
+            loaded = text
+        }
         reread()
         if (failure === "" && file.text() === text) return true
         error = "Not saved: " + (failure || "the file did not change")
@@ -52,13 +56,17 @@ Scope {
         printErrors: false
         onFileChanged: reload()
         onLoaded: {
-            if (text() !== root.serialize(root.items)) root.items = root.parse(text())
+            if (text() !== root.loaded) {
+                root.items = root.parse(text())
+                root.loaded = text()
+            }
             root.ready = true
             root.error = ""
         }
         onLoadFailed: error => {
             root.ready = error === FileViewError.FileNotFound
             root.items = []
+            root.loaded = ""
             root.error = root.ready ? "" : "Couldn't read your list: " + FileViewError.toString(error)
         }
         onSaveFailed: error => failure = FileViewError.toString(error)

@@ -40,6 +40,11 @@ ShellRoot {
         },
         () => {
             check("equal times stay in order", Todos.add("z") && Todos.done.map(item => item.text).join("") === "54321")
+            run("printf 'by hand\\n\\nother\\n' > $F/todo.txt; sleep 0.3")
+        },
+        () => {
+            Todos.remove(Todos.items[0].id)
+            check("first delete after an edit by hand works", texts() === "other")
             console.log(failed ? "saving: FAILED" : "saving: ok")
             Qt.quit()
         }
@@ -65,7 +70,7 @@ ShellRoot {
     Process { id: shell; onExited: root.next() }
     Connections {
         target: Todos
-        function onReadyChanged() { if (Todos.ready && root.steps.length === 7) root.next() }
+        function onReadyChanged() { if (Todos.ready && root.steps.length === 8) root.next() }
     }
     Component.onCompleted: if (Todos.ready) next()
 }
